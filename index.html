@@ -1,0 +1,1930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DoodleMe — Turn Your Photo into a Doodle</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@400;500;600;700&family=Permanent+Marker&family=Kalam:wght@300;400;700&family=Patrick+Hand&display=swap');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --ink: #1a1a1a;
+  --paper: #FAFAF7;
+  --paper-white: #FFFFFF;
+  --yellow: #FFD93D;
+  --pink: #FF6B9D;
+  --blue: #4ECDC4;
+  --orange: #FF6B35;
+  --green: #6BCB77;
+  --purple: #C77DFF;
+  --faint: #888;
+  --border: #1a1a1a;
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Patrick Hand', cursive;
+  overflow-x: hidden;
+  cursor: none;
+}
+
+/* Paper texture */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(0,0,100,0.03) 28px);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ── CURSOR ── */
+#cur {
+  position: fixed;
+  width: 24px; height: 24px;
+  pointer-events: none;
+  z-index: 99999;
+  transform: translate(-4px,-20px) rotate(-35deg);
+  transition: transform 0.08s;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 1000;
+  padding: 18px 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(250,250,247,0.93);
+  backdrop-filter: blur(10px);
+  border-bottom: 2px solid transparent;
+  transition: border-color 0.3s;
+}
+nav.scrolled { border-bottom-color: rgba(0,0,0,0.1); }
+
+.logo {
+  font-family: 'Permanent Marker', cursive;
+  font-size: 1.7rem;
+  color: var(--ink);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.logo-dot {
+  width: 10px; height: 10px;
+  background: var(--yellow);
+  border-radius: 50%;
+  border: 2px solid var(--ink);
+  display: inline-block;
+}
+
+.nav-right { display: flex; align-items: center; gap: 20px; }
+
+.nav-btn {
+  font-family: 'Caveat', cursive;
+  font-size: 1.1rem;
+  font-weight: 700;
+  padding: 10px 26px;
+  border: 2.5px solid var(--ink);
+  background: var(--yellow);
+  color: var(--ink);
+  cursor: none;
+  transition: all 0.25s;
+  position: relative;
+}
+.nav-btn::after {
+  content: '';
+  position: absolute;
+  top: 4px; left: 4px; right: -4px; bottom: -4px;
+  border: 2px dashed rgba(0,0,0,0.2);
+}
+.nav-btn:hover { transform: translate(-3px,-3px); box-shadow: 5px 5px 0 rgba(0,0,0,0.15); }
+
+/* ── HERO ── */
+#hero {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 110px 60px 60px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 80px;
+  align-items: center;
+  max-width: 1200px;
+  width: 100%;
+  position: relative;
+  z-index: 2;
+}
+
+.hero-text { }
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border: 2px solid var(--ink);
+  padding: 6px 16px;
+  font-family: 'Caveat', cursive;
+  font-size: 0.95rem;
+  font-weight: 600;
+  background: var(--yellow);
+  margin-bottom: 24px;
+  opacity: 0;
+  animation: fadeUp 0.6s 0.2s ease forwards;
+}
+
+.hero-title {
+  font-family: 'Permanent Marker', cursive;
+  font-size: clamp(2.8rem, 5.5vw, 5rem);
+  line-height: 1.1;
+  color: var(--ink);
+  margin-bottom: 24px;
+}
+.hero-title span { display: block; opacity: 0; transform: translateY(24px); }
+.hero-title span:nth-child(1) { animation: fadeUp 0.6s 0.3s ease forwards; }
+.hero-title span:nth-child(2) { animation: fadeUp 0.6s 0.5s ease forwards; }
+.hero-title span:nth-child(3) { animation: fadeUp 0.6s 0.7s ease forwards; }
+
+.hero-title .highlight {
+  display: inline-block;
+  position: relative;
+}
+.hero-title .highlight::after {
+  content: '';
+  position: absolute;
+  bottom: 2px; left: -4px; right: -4px;
+  height: 14px;
+  background: var(--yellow);
+  opacity: 0.5;
+  z-index: -1;
+  transform: rotate(-1deg);
+}
+
+.hero-sub {
+  font-family: 'Kalam', cursive;
+  font-size: 1.2rem;
+  color: #444;
+  line-height: 1.8;
+  margin-bottom: 36px;
+  opacity: 0;
+  animation: fadeUp 0.6s 0.9s ease forwards;
+}
+
+.hero-ctas {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+  opacity: 0;
+  animation: fadeUp 0.6s 1.1s ease forwards;
+}
+
+.btn-primary {
+  font-family: 'Caveat', cursive;
+  font-size: 1.2rem;
+  font-weight: 700;
+  padding: 14px 36px;
+  border: 3px solid var(--ink);
+  background: var(--ink);
+  color: white;
+  cursor: none;
+  transition: all 0.25s;
+  position: relative;
+}
+.btn-primary:hover { transform: translate(-3px,-3px); box-shadow: 5px 5px 0 var(--yellow); }
+
+.btn-secondary {
+  font-family: 'Caveat', cursive;
+  font-size: 1.2rem;
+  font-weight: 700;
+  padding: 14px 36px;
+  border: 3px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  cursor: none;
+  transition: all 0.25s;
+}
+.btn-secondary:hover { background: var(--paper-white); transform: translate(-3px,-3px); box-shadow: 5px 5px 0 rgba(0,0,0,0.1); }
+
+/* ── HERO VISUAL ── */
+.hero-visual {
+  position: relative;
+  opacity: 0;
+  animation: fadeUp 0.8s 0.6s ease forwards;
+}
+
+.phone-mockup {
+  width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
+  display: block;
+}
+
+/* before/after card */
+.ba-card {
+  border: 3px solid var(--ink);
+  background: white;
+  padding: 20px;
+  position: relative;
+  box-shadow: 8px 8px 0 rgba(0,0,0,0.1);
+}
+.ba-card::before {
+  content: 'before → after';
+  position: absolute;
+  top: -14px; left: 20px;
+  background: var(--pink);
+  border: 2px solid var(--ink);
+  font-family: 'Caveat', cursive;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 3px 12px;
+  color: var(--ink);
+}
+
+.ba-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+
+.ba-photo {
+  aspect-ratio: 1;
+  border: 2px solid rgba(0,0,0,0.1);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f0f0ec;
+  position: relative;
+}
+.ba-photo.after { background: white; }
+
+.ba-label {
+  font-family: 'Caveat', cursive;
+  font-size: 0.8rem;
+  color: var(--faint);
+  text-align: center;
+  margin-top: 4px;
+}
+
+.style-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.chip {
+  font-family: 'Caveat', cursive;
+  font-size: 0.85rem;
+  font-weight: 600;
+  padding: 4px 12px;
+  border: 2px solid var(--ink);
+  cursor: none;
+  transition: all 0.2s;
+}
+.chip.active, .chip:hover { background: var(--ink); color: white; }
+.chip.yellow { border-color: var(--yellow); background: var(--yellow); color: var(--ink); }
+
+/* Floating annotations */
+.float-note {
+  position: absolute;
+  font-family: 'Caveat', cursive;
+  font-size: 0.9rem;
+  color: var(--ink);
+  pointer-events: none;
+}
+.float-note.n1 { top: -30px; right: 20px; transform: rotate(8deg); }
+.float-note.n2 { bottom: 30px; left: -60px; transform: rotate(-6deg); }
+.float-note.n3 { top: 50%; right: -70px; transform: rotate(5deg); }
+
+/* Doodle stars around hero */
+.doodle-star {
+  position: absolute;
+  pointer-events: none;
+  animation: floatStar 4s ease-in-out infinite;
+}
+@keyframes floatStar {
+  0%,100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-10px) rotate(10deg); }
+}
+
+/* ── HOW IT WORKS ── */
+#how {
+  padding: 100px 60px;
+  max-width: 1100px;
+  margin: 0 auto;
+}
+
+.section-eyebrow {
+  font-family: 'Caveat', cursive;
+  font-size: 0.95rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+}
+.section-eyebrow::before, .section-eyebrow::after {
+  content: '';
+  flex: 0 0 30px;
+  height: 1.5px;
+  background: var(--faint);
+}
+
+.section-title {
+  font-family: 'Permanent Marker', cursive;
+  font-size: clamp(2rem, 3.5vw, 3rem);
+  color: var(--ink);
+  text-align: center;
+  margin-bottom: 60px;
+}
+
+.steps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0;
+  position: relative;
+}
+.steps-grid::before {
+  content: '';
+  position: absolute;
+  top: 40px;
+  left: calc(16.66% + 20px);
+  right: calc(16.66% + 20px);
+  height: 2px;
+  background: repeating-linear-gradient(90deg, var(--ink) 0, var(--ink) 8px, transparent 8px, transparent 16px);
+}
+
+.step {
+  text-align: center;
+  padding: 0 20px;
+  position: relative;
+}
+
+.step-icon {
+  width: 80px; height: 80px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 20px;
+  font-size: 2rem;
+  background: white;
+  position: relative;
+  z-index: 1;
+  transition: transform 0.3s ease;
+}
+.step:hover .step-icon { transform: scale(1.1) rotate(-5deg); }
+.step-icon.s1 { background: var(--yellow); }
+.step-icon.s2 { background: var(--pink); }
+.step-icon.s3 { background: var(--blue); }
+
+.step-num {
+  position: absolute;
+  top: -8px; right: -8px;
+  width: 24px; height: 24px;
+  background: var(--ink);
+  color: white;
+  border-radius: 50%;
+  font-family: 'Permanent Marker', cursive;
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.step-title {
+  font-family: 'Permanent Marker', cursive;
+  font-size: 1.2rem;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+.step-desc {
+  font-family: 'Kalam', cursive;
+  font-size: 1rem;
+  color: #555;
+  line-height: 1.7;
+}
+
+/* ── MAIN APP SECTION ── */
+#app {
+  padding: 100px 60px;
+  background: var(--paper-white);
+  position: relative;
+}
+#app::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(0,0,100,0.025) 28px);
+  pointer-events: none;
+}
+
+.app-inner {
+  max-width: 1000px;
+  margin: 0 auto;
+  position: relative;
+  z-index: 1;
+}
+
+.app-header { text-align: center; margin-bottom: 50px; }
+
+.app-card {
+  border: 3px solid var(--ink);
+  background: white;
+  padding: 40px;
+  position: relative;
+  box-shadow: 8px 8px 0 rgba(0,0,0,0.07);
+}
+.app-card::after {
+  content: '';
+  position: absolute;
+  top: 6px; left: 6px; right: -6px; bottom: -6px;
+  border: 2px dashed rgba(0,0,0,0.1);
+  z-index: -1;
+}
+
+/* Upload zone */
+.upload-zone {
+  border: 3px dashed var(--ink);
+  padding: 60px 40px;
+  text-align: center;
+  cursor: none;
+  transition: all 0.3s;
+  position: relative;
+  background: var(--paper);
+  margin-bottom: 32px;
+}
+.upload-zone.dragover, .upload-zone:hover {
+  background: rgba(255,217,61,0.1);
+  border-color: var(--yellow);
+  border-style: solid;
+}
+.upload-zone.has-image {
+  padding: 0;
+  border-style: solid;
+  border-color: var(--ink);
+}
+
+.upload-icon {
+  font-size: 3rem;
+  margin-bottom: 16px;
+  display: block;
+  animation: bounce 2s ease-in-out infinite;
+}
+@keyframes bounce {
+  0%,100% { transform: translateY(0); }
+  50% { transform: translateY(-8px); }
+}
+
+.upload-title {
+  font-family: 'Permanent Marker', cursive;
+  font-size: 1.4rem;
+  color: var(--ink);
+  margin-bottom: 8px;
+}
+.upload-sub {
+  font-family: 'Kalam', cursive;
+  font-size: 1rem;
+  color: var(--faint);
+}
+
+.upload-input { display: none; }
+
+.upload-btn {
+  display: inline-block;
+  font-family: 'Caveat', cursive;
+  font-size: 1.1rem;
+  font-weight: 700;
+  padding: 10px 28px;
+  border: 2.5px solid var(--ink);
+  background: var(--yellow);
+  color: var(--ink);
+  cursor: none;
+  margin-top: 16px;
+  transition: all 0.25s;
+}
+.upload-btn:hover { transform: translate(-2px,-2px); box-shadow: 4px 4px 0 var(--ink); }
+
+/* Preview */
+.preview-wrap {
+  display: none;
+  position: relative;
+}
+.preview-wrap.show { display: block; }
+
+.preview-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px;
+  background: var(--ink);
+}
+
+.preview-panel {
+  background: white;
+  padding: 16px;
+  text-align: center;
+}
+
+.preview-panel canvas,
+.preview-panel img {
+  width: 100%;
+  max-height: 320px;
+  object-fit: contain;
+  display: block;
+}
+
+.panel-label {
+  font-family: 'Caveat', cursive;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--faint);
+  margin-top: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.change-btn {
+  position: absolute;
+  top: 10px; left: 10px;
+  font-family: 'Caveat', cursive;
+  font-size: 0.85rem;
+  padding: 4px 12px;
+  border: 2px solid var(--ink);
+  background: white;
+  cursor: none;
+  z-index: 5;
+  transition: all 0.2s;
+}
+.change-btn:hover { background: var(--ink); color: white; }
+
+/* Style picker */
+.style-section { margin-bottom: 32px; }
+
+.style-label {
+  font-family: 'Permanent Marker', cursive;
+  font-size: 1.1rem;
+  color: var(--ink);
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.styles-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.style-option {
+  border: 2.5px solid rgba(0,0,0,0.15);
+  padding: 16px 12px;
+  text-align: center;
+  cursor: none;
+  transition: all 0.25s;
+  background: white;
+  position: relative;
+}
+.style-option:hover { border-color: var(--ink); transform: translateY(-3px); }
+.style-option.selected {
+  border-color: var(--ink);
+  border-width: 3px;
+  background: var(--paper);
+}
+.style-option.selected::after {
+  content: '✓';
+  position: absolute;
+  top: -10px; right: -10px;
+  width: 22px; height: 22px;
+  background: var(--ink);
+  color: white;
+  border-radius: 50%;
+  font-size: 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: sans-serif;
+}
+
+.style-preview {
+  width: 100%;
+  aspect-ratio: 1;
+  margin-bottom: 10px;
+  border: 1.5px solid rgba(0,0,0,0.08);
+  overflow: hidden;
+  background: #f8f8f5;
+}
+.style-preview svg { width: 100%; height: 100%; }
+
+.style-name {
+  font-family: 'Caveat', cursive;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.style-tag {
+  font-family: 'Patrick Hand', cursive;
+  font-size: 0.72rem;
+  color: var(--faint);
+  margin-top: 2px;
+}
+
+/* Output format */
+.format-section { margin-bottom: 32px; }
+
+.formats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.format-card {
+  border: 2.5px solid rgba(0,0,0,0.12);
+  padding: 14px 10px;
+  text-align: center;
+  cursor: none;
+  transition: all 0.25s;
+  background: white;
+}
+.format-card:hover, .format-card.selected {
+  border-color: var(--ink);
+  border-width: 3px;
+}
+.format-card.selected { background: var(--yellow); }
+
+.format-icon { font-size: 1.6rem; margin-bottom: 6px; }
+.format-name {
+  font-family: 'Caveat', cursive;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.format-size {
+  font-family: 'Patrick Hand', cursive;
+  font-size: 0.72rem;
+  color: var(--faint);
+}
+
+/* Convert button */
+.convert-btn {
+  width: 100%;
+  font-family: 'Permanent Marker', cursive;
+  font-size: 1.4rem;
+  padding: 20px;
+  border: 3px solid var(--ink);
+  background: var(--ink);
+  color: white;
+  cursor: none;
+  transition: all 0.3s;
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+.convert-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--yellow);
+  transform: translateX(-110%);
+  transition: transform 0.4s cubic-bezier(.25,.8,.25,1);
+}
+.convert-btn:hover { color: var(--ink); }
+.convert-btn:hover::before { transform: translateX(0); }
+.convert-btn span { position: relative; z-index: 1; }
+.convert-btn:hover { transform: translate(-3px,-3px); box-shadow: 6px 6px 0 var(--yellow); }
+
+/* Progress */
+.progress-wrap {
+  display: none;
+  margin-bottom: 24px;
+}
+.progress-wrap.show { display: block; }
+
+.progress-bar-bg {
+  border: 2px solid var(--ink);
+  height: 28px;
+  background: var(--paper);
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: repeating-linear-gradient(
+    45deg,
+    var(--yellow),
+    var(--yellow) 10px,
+    rgba(255,217,61,0.6) 10px,
+    rgba(255,217,61,0.6) 20px
+  );
+  width: 0%;
+  transition: width 0.3s ease;
+  border-right: 2px solid var(--ink);
+}
+.progress-text {
+  font-family: 'Caveat', cursive;
+  font-size: 1rem;
+  color: var(--faint);
+  text-align: center;
+}
+
+/* Result section */
+.result-wrap {
+  display: none;
+  margin-top: 24px;
+}
+.result-wrap.show { display: block; }
+
+.result-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.result-title {
+  font-family: 'Permanent Marker', cursive;
+  font-size: 1.3rem;
+  color: var(--ink);
+}
+
+.result-canvas-wrap {
+  border: 3px solid var(--ink);
+  background: white;
+  padding: 20px;
+  text-align: center;
+  margin-bottom: 20px;
+  position: relative;
+}
+
+.result-canvas-wrap canvas {
+  max-width: 100%;
+  display: block;
+  margin: 0 auto;
+}
+
+.watermark-note {
+  font-family: 'Caveat', cursive;
+  font-size: 0.85rem;
+  color: var(--faint);
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.download-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.dl-btn {
+  font-family: 'Caveat', cursive;
+  font-size: 0.95rem;
+  font-weight: 700;
+  padding: 12px 8px;
+  border: 2.5px solid var(--ink);
+  background: white;
+  color: var(--ink);
+  cursor: none;
+  text-align: center;
+  transition: all 0.25s;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.dl-btn:hover { background: var(--ink); color: white; transform: translate(-2px,-2px); box-shadow: 4px 4px 0 rgba(0,0,0,0.1); }
+.dl-btn .dl-icon { font-size: 1.2rem; }
+.dl-btn .dl-label { font-size: 0.8rem; }
+
+.share-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.share-btn {
+  flex: 1;
+  font-family: 'Caveat', cursive;
+  font-size: 1rem;
+  font-weight: 700;
+  padding: 12px;
+  border: 2.5px solid var(--ink);
+  cursor: none;
+  text-align: center;
+  transition: all 0.25s;
+}
+.share-btn.instagram { background: var(--pink); }
+.share-btn.whatsapp { background: var(--green); }
+.share-btn.twitter { background: var(--blue); }
+.share-btn:hover { transform: translate(-2px,-2px); box-shadow: 4px 4px 0 rgba(0,0,0,0.1); }
+
+/* ── STYLES SHOWCASE ── */
+#styles {
+  padding: 100px 60px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.showcase-header { text-align: center; margin-bottom: 60px; }
+
+.showcase-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 28px;
+}
+
+.showcase-card {
+  border: 2.5px solid var(--ink);
+  overflow: hidden;
+  transition: transform 0.25s ease;
+  cursor: none;
+  background: white;
+  position: relative;
+}
+.showcase-card:nth-child(2n) { transform: rotate(1deg); }
+.showcase-card:nth-child(3n) { transform: rotate(-0.8deg); }
+.showcase-card:hover { transform: rotate(0) scale(1.04) !important; z-index: 10; box-shadow: 0 12px 40px rgba(0,0,0,0.1); }
+
+.sc-img {
+  width: 100%;
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper);
+}
+.sc-info {
+  padding: 14px 16px;
+  border-top: 2px solid var(--ink);
+}
+.sc-name {
+  font-family: 'Caveat', cursive;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+.sc-type {
+  font-family: 'Patrick Hand', cursive;
+  font-size: 0.78rem;
+  color: var(--faint);
+}
+
+.sc-badge {
+  position: absolute;
+  top: 10px; right: 10px;
+  font-family: 'Caveat', cursive;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 3px 10px;
+  border: 1.5px solid var(--ink);
+  background: white;
+}
+
+/* ── PRICING ── */
+#pricing {
+  padding: 100px 60px;
+  background: var(--paper-white);
+}
+
+.pricing-inner { max-width: 900px; margin: 0 auto; }
+.pricing-header { text-align: center; margin-bottom: 50px; }
+
+.pricing-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+
+.price-card {
+  border: 2.5px solid var(--ink);
+  padding: 36px 28px;
+  background: white;
+  position: relative;
+  transition: transform 0.25s ease;
+}
+.price-card:hover { transform: translate(-3px,-3px); box-shadow: 6px 6px 0 rgba(0,0,0,0.1); }
+.price-card.featured {
+  border-width: 3px;
+  background: var(--ink);
+  color: white;
+  transform: scale(1.03);
+}
+.price-card.featured:hover { transform: scale(1.03) translate(-3px,-3px); box-shadow: 6px 6px 0 var(--yellow); }
+
+.price-popular {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--yellow);
+  border: 2px solid var(--ink);
+  font-family: 'Caveat', cursive;
+  font-size: 0.85rem;
+  font-weight: 700;
+  padding: 4px 16px;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.price-plan {
+  font-family: 'Caveat', cursive;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 12px;
+}
+.price-card.featured .price-plan { color: rgba(255,255,255,0.6); }
+
+.price-amount {
+  font-family: 'Permanent Marker', cursive;
+  font-size: 2.8rem;
+  color: var(--ink);
+  margin-bottom: 6px;
+  line-height: 1;
+}
+.price-card.featured .price-amount { color: var(--yellow); }
+
+.price-period {
+  font-family: 'Kalam', cursive;
+  font-size: 0.95rem;
+  color: var(--faint);
+  margin-bottom: 24px;
+}
+.price-card.featured .price-period { color: rgba(255,255,255,0.5); }
+
+.price-features {
+  list-style: none;
+  margin-bottom: 28px;
+}
+.price-features li {
+  font-family: 'Kalam', cursive;
+  font-size: 1rem;
+  padding: 8px 0;
+  border-bottom: 1.5px dashed rgba(0,0,0,0.1);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.price-card.featured .price-features li { border-bottom-color: rgba(255,255,255,0.15); }
+.price-features li::before { content: '✦'; font-size: 0.7rem; flex-shrink: 0; }
+.price-card.featured .price-features li::before { color: var(--yellow); }
+
+.price-btn {
+  width: 100%;
+  font-family: 'Caveat', cursive;
+  font-size: 1.1rem;
+  font-weight: 700;
+  padding: 14px;
+  border: 2.5px solid var(--ink);
+  background: transparent;
+  color: var(--ink);
+  cursor: none;
+  transition: all 0.25s;
+}
+.price-btn:hover { background: var(--ink); color: white; }
+.price-card.featured .price-btn {
+  background: var(--yellow);
+  color: var(--ink);
+  border-color: var(--yellow);
+}
+.price-card.featured .price-btn:hover { background: white; }
+
+/* ── FOOTER ── */
+footer {
+  padding: 50px 60px;
+  border-top: 2.5px solid var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+
+.footer-logo {
+  font-family: 'Permanent Marker', cursive;
+  font-size: 1.5rem;
+  color: var(--ink);
+}
+
+.footer-tagline {
+  font-family: 'Caveat', cursive;
+  font-size: 1rem;
+  color: var(--faint);
+}
+
+.footer-links { display: flex; gap: 20px; }
+.footer-links a {
+  font-family: 'Caveat', cursive;
+  font-size: 0.95rem;
+  color: var(--faint);
+  text-decoration: none;
+  transition: color 0.2s;
+}
+.footer-links a:hover { color: var(--ink); }
+
+/* ── KEYFRAMES ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ── REVEAL ── */
+.reveal {
+  opacity: 0;
+  transform: translateY(36px);
+  transition: opacity 0.65s ease, transform 0.65s ease;
+}
+.reveal.visible { opacity: 1; transform: none; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  nav { padding: 14px 20px; }
+  #hero { padding: 100px 20px 60px; }
+  .hero-inner { grid-template-columns: 1fr; gap: 40px; }
+  #how { padding: 80px 20px; }
+  .steps-grid { grid-template-columns: 1fr; gap: 40px; }
+  .steps-grid::before { display: none; }
+  #app { padding: 80px 20px; }
+  .app-card { padding: 24px; }
+  .styles-grid, .formats-grid { grid-template-columns: repeat(2,1fr); }
+  .download-grid { grid-template-columns: repeat(2,1fr); }
+  #styles { padding: 80px 20px; }
+  .showcase-grid { grid-template-columns: repeat(2,1fr); }
+  #pricing { padding: 80px 20px; }
+  .pricing-grid { grid-template-columns: 1fr; }
+  .price-card.featured { transform: none; }
+  footer { padding: 40px 20px; flex-direction: column; align-items: flex-start; }
+}
+
+/* toast */
+.toast {
+  position: fixed;
+  bottom: 30px;
+  left: 50%;
+  transform: translateX(-50%) translateY(80px);
+  background: var(--ink);
+  color: white;
+  font-family: 'Caveat', cursive;
+  font-size: 1.1rem;
+  padding: 12px 28px;
+  border: 2px solid var(--yellow);
+  z-index: 9999;
+  transition: transform 0.4s cubic-bezier(.25,.8,.25,1);
+  pointer-events: none;
+}
+.toast.show { transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- CURSOR -->
+<svg id="cur" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+  <rect x="9" y="1" width="6" height="16" rx="1" fill="#1a1a1a"/>
+  <polygon points="9,17 15,17 12,23" fill="#FFD93D"/>
+  <polygon points="10.5,20 13.5,20 12,23" fill="#e8a9a9"/>
+  <rect x="9" y="1" width="6" height="3" rx="1" fill="#c0b28a"/>
+</svg>
+
+<div class="toast" id="toast">✦ Copied to clipboard!</div>
+
+<!-- NAV -->
+<nav id="main-nav">
+  <a href="#" class="logo">
+    <span>DoodleMe</span>
+    <span class="logo-dot"></span>
+  </a>
+  <div class="nav-right">
+    <button class="nav-btn" onclick="document.getElementById('app').scrollIntoView({behavior:'smooth'})">
+      Try Free ✦
+    </button>
+  </div>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <!-- Background doodle stars -->
+  <svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:0.1" viewBox="0 0 1440 800" preserveAspectRatio="xMidYMid slice">
+    <g stroke="#1a1a1a" stroke-width="1.5" fill="none">
+      <path d="M100 150 L103 140 L106 150 L116 153 L106 156 L103 166 L100 156 L90 153 Z" style="stroke-dasharray:80;stroke-dashoffset:80;animation:drawSVG 1s 0.5s forwards"/>
+      <path d="M1350 100 L1353 90 L1356 100 L1366 103 L1356 106 L1353 116 L1350 106 L1340 103 Z" style="stroke-dasharray:80;stroke-dashoffset:80;animation:drawSVG 1s 0.8s forwards"/>
+      <path d="M200 600 L203 592 L206 600 L214 603 L206 606 L203 614 L200 606 L192 603 Z" style="stroke-dasharray:70;stroke-dashoffset:70;animation:drawSVG 0.9s 1.1s forwards"/>
+      <path d="M1300 500 L1303 492 L1306 500 L1314 503 L1306 506 L1303 514 L1300 506 L1292 503 Z" style="stroke-dasharray:70;stroke-dashoffset:70;animation:drawSVG 0.9s 1.3s forwards"/>
+      <path d="M700 50 L703 42 L706 50 L714 53 L706 56 L703 64 L700 56 L692 53 Z" style="stroke-dasharray:70;stroke-dashoffset:70;animation:drawSVG 0.9s 1.5s forwards"/>
+    </g>
+    <!-- Clouds -->
+    <g stroke="#1a1a1a" stroke-width="2" fill="none">
+      <path d="M50 300 Q62 285 78 290 Q84 272 102 276 Q118 268 124 282 Q136 278 139 292 Q146 298 141 308 Q136 316 128 314 L70 314 Q54 313 50 300Z" style="stroke-dasharray:300;stroke-dashoffset:300;animation:drawSVG 2s 0.4s ease forwards"/>
+      <path d="M1280 400 Q1290 388 1302 392 Q1306 380 1318 383 Q1330 377 1335 388 Q1344 384 1346 395 Q1350 400 1347 407 Q1344 413 1338 412 L1290 412 Q1279 411 1280 400Z" style="stroke-dasharray:250;stroke-dashoffset:250;animation:drawSVG 1.8s 0.6s ease forwards"/>
+    </g>
+    <text x="1340" y="300" font-family="'Caveat',cursive" font-size="13" fill="#1a1a1a" opacity="0.6" transform="rotate(6,1340,300)">so cute! ↙</text>
+    <text x="60" y="500" font-family="'Caveat',cursive" font-size="13" fill="#1a1a1a" opacity="0.6" transform="rotate(-8,60,500)">wow ✦</text>
+  </svg>
+
+  <div class="hero-inner">
+    <div class="hero-text">
+      <div class="hero-badge">✦ &nbsp; Free · No signup needed</div>
+      <h1 class="hero-title">
+        <span>Turn your</span>
+        <span><span class="highlight">photo</span> into</span>
+        <span>a doodle. ✏️</span>
+      </h1>
+      <p class="hero-sub">
+        Upload any photo — selfie, pet, landscape — and get a beautiful hand-drawn doodle in seconds. 4 styles. Instant download. Zero design skills needed.
+      </p>
+      <div class="hero-ctas">
+        <button class="btn-primary" onclick="document.getElementById('app').scrollIntoView({behavior:'smooth'})">
+          Try it now — it's free
+        </button>
+        <button class="btn-secondary" onclick="document.getElementById('styles').scrollIntoView({behavior:'smooth'})">
+          See examples →
+        </button>
+      </div>
+    </div>
+
+    <div class="hero-visual">
+      <!-- Floating annotations -->
+      <div class="float-note n1">← looks amazing!</div>
+      <div class="float-note n3">4 styles ✦</div>
+
+      <div class="ba-card">
+        <div class="ba-grid">
+          <div>
+            <div class="ba-photo">
+              <!-- Placeholder person face SVG -->
+              <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" width="90%">
+                <circle cx="60" cy="48" r="28" fill="#ddd" stroke="#bbb" stroke-width="1"/>
+                <ellipse cx="52" cy="44" rx="5" ry="6" fill="#aaa"/>
+                <ellipse cx="68" cy="44" rx="5" ry="6" fill="#aaa"/>
+                <circle cx="52" cy="44" r="2.5" fill="#555"/>
+                <circle cx="68" cy="44" r="2.5" fill="#555"/>
+                <path d="M50 58 Q60 65 70 58" stroke="#aaa" stroke-width="2" fill="none"/>
+                <path d="M32 90 Q32 72 60 72 Q88 72 88 90" fill="#ccc" stroke="#bbb" stroke-width="1"/>
+              </svg>
+            </div>
+            <p class="ba-label">Original Photo</p>
+          </div>
+          <div>
+            <div class="ba-photo after">
+              <!-- Doodle style face SVG -->
+              <svg viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg" width="90%">
+                <circle cx="60" cy="48" r="28" stroke="#1a1a1a" stroke-width="2.5" fill="white" stroke-dasharray="175" stroke-dashoffset="175" style="animation:drawSVG 1.5s 0.5s ease forwards"/>
+                <!-- eyes -->
+                <ellipse cx="52" cy="44" rx="5" ry="6" stroke="#1a1a1a" stroke-width="2" fill="none" style="stroke-dasharray:35;stroke-dashoffset:35;animation:drawSVG 0.5s 1.8s ease forwards"/>
+                <ellipse cx="68" cy="44" rx="5" ry="6" stroke="#1a1a1a" stroke-width="2" fill="none" style="stroke-dasharray:35;stroke-dashoffset:35;animation:drawSVG 0.5s 2s ease forwards"/>
+                <circle cx="52" cy="45" r="2.5" fill="#1a1a1a" style="opacity:0;animation:fadeUp 0.3s 2.2s forwards"/>
+                <circle cx="68" cy="45" r="2.5" fill="#1a1a1a" style="opacity:0;animation:fadeUp 0.3s 2.3s forwards"/>
+                <!-- smile -->
+                <path d="M50 58 Q60 67 70 58" stroke="#1a1a1a" stroke-width="2.5" fill="none" stroke-linecap="round" style="stroke-dasharray:28;stroke-dashoffset:28;animation:drawSVG 0.5s 2.4s ease forwards"/>
+                <!-- body -->
+                <path d="M32 92 Q32 74 60 74 Q88 74 88 92" stroke="#1a1a1a" stroke-width="2.5" fill="none" stroke-linecap="round" style="stroke-dasharray:75;stroke-dashoffset:75;animation:drawSVG 0.8s 2.6s ease forwards"/>
+                <!-- hair scribbles -->
+                <path d="M34 44 Q36 24 60 22 Q84 24 86 44" stroke="#1a1a1a" stroke-width="2" fill="none" stroke-dasharray="5 3" style="stroke-dasharray:80;stroke-dashoffset:80;animation:drawSVG 1s 1.5s ease forwards"/>
+                <!-- stars around -->
+                <text x="90" y="25" font-family="serif" font-size="12" fill="#1a1a1a" opacity="0" style="animation:fadeUp 0.4s 3s forwards">✦</text>
+                <text x="20" y="30" font-family="serif" font-size="10" fill="#1a1a1a" opacity="0" style="animation:fadeUp 0.4s 3.2s forwards">✦</text>
+              </svg>
+            </div>
+            <p class="ba-label">Doodle ✨</p>
+          </div>
+        </div>
+        <div class="style-chips">
+          <span class="chip yellow active">Pencil Sketch</span>
+          <span class="chip">Cartoon</span>
+          <span class="chip">Line Art</span>
+          <span class="chip">Watercolour</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section id="how">
+  <div class="reveal">
+    <p class="section-eyebrow">Super Simple</p>
+    <h2 class="section-title">3 steps to your doodle.</h2>
+  </div>
+  <div class="steps-grid reveal">
+    <div class="step">
+      <div class="step-icon s1">
+        📸
+        <span class="step-num">1</span>
+      </div>
+      <h3 class="step-title">Upload Photo</h3>
+      <p class="step-desc">Selfie, pet photo, group pic — anything works. JPG, PNG, WEBP supported. Up to 10MB.</p>
+    </div>
+    <div class="step">
+      <div class="step-icon s2">
+        🎨
+        <span class="step-num">2</span>
+      </div>
+      <h3 class="step-title">Pick Your Style</h3>
+      <p class="step-desc">Choose from 4 hand-crafted doodle styles. Preview changes instantly before converting.</p>
+    </div>
+    <div class="step">
+      <div class="step-icon s3">
+        ⬇️
+        <span class="step-num">3</span>
+      </div>
+      <h3 class="step-title">Download & Share</h3>
+      <p class="step-desc">Get your doodle as profile pic, wallpaper, WhatsApp sticker, or poster. Instantly.</p>
+    </div>
+  </div>
+</section>
+
+<!-- SQUIGGLE -->
+<div style="padding:0 40px;opacity:0.15">
+  <svg viewBox="0 0 1440 20" preserveAspectRatio="none" style="display:block;width:100%">
+    <path d="M0,10 Q180,20 360,10 Q540,0 720,10 Q900,20 1080,10 Q1260,0 1440,10" stroke="#1a1a1a" stroke-width="3" fill="none"/>
+  </svg>
+</div>
+
+<!-- MAIN APP -->
+<section id="app">
+  <div class="app-inner">
+    <div class="app-header reveal">
+      <p class="section-eyebrow">The Tool</p>
+      <h2 class="section-title">Make your doodle. ✏️</h2>
+    </div>
+
+    <div class="app-card reveal">
+      <!-- UPLOAD ZONE -->
+      <div class="upload-zone" id="upload-zone" onclick="document.getElementById('file-input').click()">
+        <input type="file" id="file-input" class="upload-input" accept="image/*">
+        <span class="upload-icon">📷</span>
+        <p class="upload-title">Drop your photo here</p>
+        <p class="upload-sub">or click to browse — JPG, PNG, WEBP up to 10MB</p>
+        <span class="upload-btn">Choose Photo</span>
+      </div>
+
+      <!-- PREVIEW (hidden until upload) -->
+      <div class="preview-wrap" id="preview-wrap">
+        <button class="change-btn" onclick="resetUpload()">← Change Photo</button>
+        <div class="preview-grid">
+          <div class="preview-panel">
+            <img id="original-img" src="" alt="Original">
+            <p class="panel-label">Original</p>
+          </div>
+          <div class="preview-panel">
+            <canvas id="preview-canvas"></canvas>
+            <p class="panel-label">Preview (choose style below)</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- STYLE PICKER -->
+      <div class="style-section" style="margin-top:24px">
+        <p class="style-label">✦ Choose Your Style</p>
+        <div class="styles-grid">
+          <div class="style-option selected" data-style="pencil" onclick="selectStyle(this,'pencil')">
+            <div class="style-preview">
+              <svg viewBox="0 0 80 80" fill="none">
+                <circle cx="40" cy="32" r="18" stroke="#1a1a1a" stroke-width="2" stroke-dasharray="3 2"/>
+                <ellipse cx="34" cy="29" rx="3" ry="4" stroke="#1a1a1a" stroke-width="1.5" fill="none"/>
+                <ellipse cx="46" cy="29" rx="3" ry="4" stroke="#1a1a1a" stroke-width="1.5" fill="none"/>
+                <path d="M35 38 Q40 42 45 38" stroke="#1a1a1a" stroke-width="1.5" fill="none"/>
+                <path d="M24 58 Q24 46 40 46 Q56 46 56 58" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+              </svg>
+            </div>
+            <p class="style-name">Pencil Sketch</p>
+            <p class="style-tag">Black & white</p>
+          </div>
+          <div class="style-option" data-style="cartoon" onclick="selectStyle(this,'cartoon')">
+            <div class="style-preview">
+              <svg viewBox="0 0 80 80" fill="none">
+                <circle cx="40" cy="32" r="18" stroke="#1a1a1a" stroke-width="2.5" fill="#FFE5B4"/>
+                <circle cx="34" cy="30" r="4" fill="#1a1a1a"/>
+                <circle cx="46" cy="30" r="4" fill="#1a1a1a"/>
+                <circle cx="35" cy="28" r="1.5" fill="white"/>
+                <circle cx="47" cy="28" r="1.5" fill="white"/>
+                <path d="M34 38 Q40 44 46 38" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+                <path d="M24 58 Q24 46 40 46 Q56 46 56 58" stroke="#1a1a1a" stroke-width="2" fill="#FFB347"/>
+                <path d="M24 16 Q40 10 56 16" stroke="#1a1a1a" stroke-width="2" fill="#8B4513"/>
+              </svg>
+            </div>
+            <p class="style-name">Cartoon</p>
+            <p class="style-tag">Colourful & bold</p>
+          </div>
+          <div class="style-option" data-style="lineart" onclick="selectStyle(this,'lineart')">
+            <div class="style-preview">
+              <svg viewBox="0 0 80 80" fill="none">
+                <circle cx="40" cy="32" r="18" stroke="#1a1a1a" stroke-width="1"/>
+                <circle cx="34" cy="30" r="3" stroke="#1a1a1a" stroke-width="1" fill="none"/>
+                <circle cx="46" cy="30" r="3" stroke="#1a1a1a" stroke-width="1" fill="none"/>
+                <path d="M35 38 Q40 42 45 38" stroke="#1a1a1a" stroke-width="1" fill="none"/>
+                <path d="M24 58 Q24 46 40 46 Q56 46 56 58" stroke="#1a1a1a" stroke-width="1" fill="none"/>
+              </svg>
+            </div>
+            <p class="style-name">Line Art</p>
+            <p class="style-tag">Minimal & clean</p>
+          </div>
+          <div class="style-option" data-style="watercolour" onclick="selectStyle(this,'watercolour')">
+            <div class="style-preview">
+              <svg viewBox="0 0 80 80" fill="none">
+                <circle cx="40" cy="32" r="18" stroke="#1a1a1a" stroke-width="2" fill="rgba(100,149,237,0.3)"/>
+                <ellipse cx="34" cy="29" rx="4" ry="5" fill="rgba(100,100,100,0.6)" stroke="#1a1a1a" stroke-width="1"/>
+                <ellipse cx="46" cy="29" rx="4" ry="5" fill="rgba(100,100,100,0.6)" stroke="#1a1a1a" stroke-width="1"/>
+                <path d="M35 38 Q40 43 45 38" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+                <path d="M24 58 Q24 46 40 46 Q56 46 56 58" stroke="#1a1a1a" stroke-width="1.5" fill="rgba(255,160,100,0.35)"/>
+                <!-- watercolour blobs -->
+                <ellipse cx="30" cy="38" rx="5" ry="4" fill="rgba(255,100,157,0.2)"/>
+                <ellipse cx="50" cy="38" rx="5" ry="4" fill="rgba(255,100,157,0.2)"/>
+              </svg>
+            </div>
+            <p class="style-name">Watercolour</p>
+            <p class="style-tag">Soft & dreamy</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- OUTPUT FORMAT -->
+      <div class="format-section">
+        <p class="style-label">✦ Output Format</p>
+        <div class="formats-grid">
+          <div class="format-card selected" data-fmt="profile" onclick="selectFormat(this,'profile')">
+            <div class="format-icon">👤</div>
+            <p class="format-name">Profile Pic</p>
+            <p class="format-size">1:1 · 800×800</p>
+          </div>
+          <div class="format-card" data-fmt="wallpaper" onclick="selectFormat(this,'wallpaper')">
+            <div class="format-icon">📱</div>
+            <p class="format-name">Wallpaper</p>
+            <p class="format-size">9:16 · Phone</p>
+          </div>
+          <div class="format-card" data-fmt="sticker" onclick="selectFormat(this,'sticker')">
+            <div class="format-icon">😄</div>
+            <p class="format-name">Sticker Pack</p>
+            <p class="format-size">WhatsApp · 8pc</p>
+          </div>
+          <div class="format-card" data-fmt="poster" onclick="selectFormat(this,'poster')">
+            <div class="format-icon">🖼️</div>
+            <p class="format-name">Poster</p>
+            <p class="format-size">A4 with name</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- PROGRESS -->
+      <div class="progress-wrap" id="progress-wrap">
+        <div class="progress-bar-bg">
+          <div class="progress-bar-fill" id="progress-fill"></div>
+        </div>
+        <p class="progress-text" id="progress-text">Sketching your doodle... ✏️</p>
+      </div>
+
+      <!-- CONVERT BUTTON -->
+      <button class="convert-btn" id="convert-btn" onclick="startConvert()">
+        <span id="convert-label">✏️ &nbsp; Convert to Doodle &nbsp; — Free</span>
+      </button>
+      <p style="text-align:center;font-family:'Caveat',cursive;font-size:0.9rem;color:var(--faint)">
+        2 free doodles per day · No sign-up required · Instant result
+      </p>
+
+      <!-- RESULT -->
+      <div class="result-wrap" id="result-wrap">
+        <div class="result-header">
+          <p class="result-title">✦ Your doodle is ready!</p>
+          <button class="btn-primary" onclick="startConvert()" style="font-size:0.95rem;padding:10px 20px">Try Another Style</button>
+        </div>
+        <div class="result-canvas-wrap">
+          <canvas id="result-canvas" width="400" height="400"></canvas>
+        </div>
+        <p class="watermark-note">Free version includes a small watermark. <a href="#pricing" style="color:var(--ink)">Go Pro</a> to remove.</p>
+        <div class="download-grid">
+          <button class="dl-btn" onclick="downloadResult('png')"><span class="dl-icon">⬇️</span><span class="dl-label">PNG</span></button>
+          <button class="dl-btn" onclick="downloadResult('jpg')"><span class="dl-icon">⬇️</span><span class="dl-label">JPG</span></button>
+          <button class="dl-btn" onclick="copyResult()"><span class="dl-icon">📋</span><span class="dl-label">Copy</span></button>
+          <button class="dl-btn" onclick="showToast('Share link copied!')"><span class="dl-icon">🔗</span><span class="dl-label">Share</span></button>
+        </div>
+        <div class="share-row">
+          <button class="share-btn instagram" onclick="showToast('Opening Instagram...')">📸 Instagram</button>
+          <button class="share-btn whatsapp" onclick="showToast('Sending to WhatsApp...')">💬 WhatsApp</button>
+          <button class="share-btn twitter" onclick="showToast('Opening Twitter...')">🐦 Twitter</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STYLES SHOWCASE -->
+<section id="styles">
+  <div class="showcase-header reveal">
+    <p class="section-eyebrow">Examples</p>
+    <h2 class="section-title">Every style. Every vibe.</h2>
+  </div>
+  <div class="showcase-grid reveal">
+    <!-- Cards with style illustrations -->
+    <div class="showcase-card">
+      <div class="sc-img" style="background:#f8f5ee">
+        <svg viewBox="0 0 140 140" fill="none" width="80%" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="70" cy="55" r="32" stroke="#1a1a1a" stroke-width="2.5" stroke-dasharray="4 2"/>
+          <ellipse cx="60" cy="50" rx="5" ry="6" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+          <ellipse cx="80" cy="50" rx="5" ry="6" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+          <circle cx="60" cy="51" r="2.5" fill="#1a1a1a"/>
+          <circle cx="80" cy="51" r="2.5" fill="#1a1a1a"/>
+          <path d="M62 64 Q70 70 78 64" stroke="#1a1a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <path d="M40 105 Q40 85 70 85 Q100 85 100 105" stroke="#1a1a1a" stroke-width="2.5" fill="none"/>
+          <path d="M40 28 Q70 18 100 28" stroke="#1a1a1a" stroke-width="2" fill="none" stroke-dasharray="5 3"/>
+          <text x="88" y="30" font-family="serif" font-size="10" fill="#1a1a1a">✦</text>
+          <text x="40" y="35" font-family="serif" font-size="8" fill="#1a1a1a">✦</text>
+        </svg>
+      </div>
+      <div class="sc-info">
+        <p class="sc-name">Pencil Portrait</p>
+        <p class="sc-type">Pencil Sketch · Classic</p>
+      </div>
+      <span class="sc-badge">Most Popular</span>
+    </div>
+    <div class="showcase-card">
+      <div class="sc-img" style="background:#fff5f8">
+        <svg viewBox="0 0 140 140" fill="none" width="80%" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="70" cy="55" r="32" stroke="#1a1a1a" stroke-width="3" fill="#FFE5B4"/>
+          <circle cx="60" cy="50" r="6" fill="#1a1a1a"/>
+          <circle cx="80" cy="50" r="6" fill="#1a1a1a"/>
+          <circle cx="62" cy="47" r="2" fill="white"/>
+          <circle cx="82" cy="47" r="2" fill="white"/>
+          <circle cx="70" cy="62" r="3" fill="#FF9999" stroke="#1a1a1a" stroke-width="1.5"/>
+          <path d="M61 65 Q70 72 79 65" stroke="#1a1a1a" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+          <circle cx="56" cy="55" r="5" fill="rgba(255,150,150,0.4)" stroke="none"/>
+          <circle cx="84" cy="55" r="5" fill="rgba(255,150,150,0.4)" stroke="none"/>
+          <path d="M40 105 Q40 85 70 85 Q100 85 100 105" stroke="#1a1a1a" stroke-width="2.5" fill="#FF6B9D" fill-opacity="0.3"/>
+          <path d="M42 30 Q70 20 98 30 Q80 18 70 20 Q60 18 42 30Z" fill="#8B4513" stroke="#1a1a1a" stroke-width="1.5"/>
+        </svg>
+      </div>
+      <div class="sc-info">
+        <p class="sc-name">Cartoon Selfie</p>
+        <p class="sc-type">Cartoon · Colourful</p>
+      </div>
+    </div>
+    <div class="showcase-card">
+      <div class="sc-img" style="background:#f5f5ff">
+        <svg viewBox="0 0 140 140" fill="none" width="80%" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="70" cy="55" r="32" stroke="#1a1a1a" stroke-width="1"/>
+          <circle cx="60" cy="50" r="4" stroke="#1a1a1a" stroke-width="1" fill="none"/>
+          <circle cx="80" cy="50" r="4" stroke="#1a1a1a" stroke-width="1" fill="none"/>
+          <path d="M64 65 Q70 70 76 65" stroke="#1a1a1a" stroke-width="1" fill="none"/>
+          <path d="M40 105 Q40 85 70 85 Q100 85 100 105" stroke="#1a1a1a" stroke-width="1" fill="none"/>
+          <path d="M42 30 Q70 22 98 30" stroke="#1a1a1a" stroke-width="1" fill="none"/>
+          <!-- minimal dots -->
+          <circle cx="60" cy="51" r="1.5" fill="#1a1a1a"/>
+          <circle cx="80" cy="51" r="1.5" fill="#1a1a1a"/>
+        </svg>
+      </div>
+      <div class="sc-info">
+        <p class="sc-name">Line Portrait</p>
+        <p class="sc-type">Line Art · Minimal</p>
+      </div>
+    </div>
+    <div class="showcase-card">
+      <div class="sc-img" style="background:#f0f8ff">
+        <svg viewBox="0 0 140 140" fill="none" width="80%" xmlns="http://www.w3.org/2000/svg">
+          <!-- Watercolour blobs background -->
+          <ellipse cx="70" cy="55" rx="38" ry="36" fill="rgba(100,149,237,0.2)"/>
+          <ellipse cx="65" cy="60" rx="30" ry="28" fill="rgba(255,160,122,0.15)"/>
+          <circle cx="70" cy="55" r="32" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+          <ellipse cx="60" cy="50" rx="5" ry="6" fill="rgba(50,50,50,0.5)" stroke="#1a1a1a" stroke-width="1.5"/>
+          <ellipse cx="80" cy="50" rx="5" ry="6" fill="rgba(50,50,50,0.5)" stroke="#1a1a1a" stroke-width="1.5"/>
+          <path d="M62 65 Q70 71 78 65" stroke="#1a1a1a" stroke-width="2" fill="none"/>
+          <path d="M40 105 Q40 85 70 85 Q100 85 100 105" stroke="#1a1a1a" stroke-width="1.5" fill="rgba(100,149,237,0.2)"/>
+          <ellipse cx="57" cy="57" rx="6" ry="5" fill="rgba(255,100,157,0.25)"/>
+          <ellipse cx="83" cy="57" rx="6" ry="5" fill="rgba(255,100,157,0.25)"/>
+        </svg>
+      </div>
+      <div class="sc-info">
+        <p class="sc-name">Watercolour Dream</p>
+        <p class="sc-type">Watercolour · Soft</p>
+      </div>
+      <span class="sc-badge">New ✦</span>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section id="pricing">
+  <div class="pricing-inner">
+    <div class="pricing-header reveal">
+      <p class="section-eyebrow">Simple Pricing</p>
+      <h2 class="section-title">Start free. Go pro when ready.</h2>
+    </div>
+    <div class="pricing-grid reveal">
+      <div class="price-card">
+        <p class="price-plan">Free</p>
+        <p class="price-amount">₹0</p>
+        <p class="price-period">forever free</p>
+        <ul class="price-features">
+          <li>2 doodles per day</li>
+          <li>All 4 styles</li>
+          <li>PNG download</li>
+          <li>Small watermark</li>
+          <li>Profile pic format only</li>
+        </ul>
+        <button class="price-btn" onclick="document.getElementById('app').scrollIntoView({behavior:'smooth'})">Start Free</button>
+      </div>
+      <div class="price-card featured">
+        <span class="price-popular">Most Popular ✦</span>
+        <p class="price-plan">Pro</p>
+        <p class="price-amount">₹99</p>
+        <p class="price-period">per month</p>
+        <ul class="price-features">
+          <li>Unlimited doodles</li>
+          <li>All 4 styles</li>
+          <li>PNG + JPG download</li>
+          <li>No watermark</li>
+          <li>All output formats</li>
+          <li>WhatsApp sticker pack</li>
+        </ul>
+        <button class="price-btn">Get Pro — ₹99/mo</button>
+      </div>
+      <div class="price-card">
+        <p class="price-plan">One-Time</p>
+        <p class="price-amount">₹49</p>
+        <p class="price-period">per doodle</p>
+        <ul class="price-features">
+          <li>1 premium doodle</li>
+          <li>All 4 styles</li>
+          <li>All formats</li>
+          <li>No watermark</li>
+          <li>High-res 2000×2000</li>
+        </ul>
+        <button class="price-btn">Buy One Doodle</button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer class="reveal">
+  <div>
+    <p class="footer-logo">DoodleMe ✦</p>
+    <p class="footer-tagline">Turn any photo into a hand-drawn doodle.</p>
+  </div>
+  <div class="footer-links">
+    <a href="#">Privacy</a>
+    <a href="#">Terms</a>
+    <a href="#">Twitter</a>
+    <a href="#">Instagram</a>
+  </div>
+  <p style="font-family:'Caveat',cursive;font-size:0.95rem;color:var(--faint)">Made with ✏️ in India · © 2025</p>
+</footer>
+
+<script>
+// ── CURSOR ────────────────────────────────────────────────────────────────────
+const cur = document.getElementById('cur');
+document.addEventListener('mousemove', e => {
+  cur.style.left = e.clientX + 'px';
+  cur.style.top = e.clientY + 'px';
+});
+document.querySelectorAll('button,a,input,label,.style-option,.format-card,.upload-zone').forEach(el => {
+  el.addEventListener('mouseenter', () => cur.style.transform = 'translate(-4px,-20px) rotate(-35deg) scale(0.8)');
+  el.addEventListener('mouseleave', () => cur.style.transform = 'translate(-4px,-20px) rotate(-35deg) scale(1)');
+});
+
+// ── NAV SCROLL ────────────────────────────────────────────────────────────────
+window.addEventListener('scroll', () => {
+  document.getElementById('main-nav').classList.toggle('scrolled', window.scrollY > 40);
+});
+
+// ── SCROLL REVEAL ─────────────────────────────────────────────────────────────
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); observer.unobserve(e.target); } });
+}, { threshold: 0.12 });
+document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+
+// ── STATE ─────────────────────────────────────────────────────────────────────
+let currentStyle = 'pencil';
+let currentFormat = 'profile';
+let uploadedImage = null;
+
+// ── UPLOAD ────────────────────────────────────────────────────────────────────
+const fileInput = document.getElementById('file-input');
+const uploadZone = document.getElementById('upload-zone');
+const previewWrap = document.getElementById('preview-wrap');
+const originalImg = document.getElementById('original-img');
+const previewCanvas = document.getElementById('preview-canvas');
+
+fileInput.addEventListener('change', e => {
+  if (e.target.files[0]) loadImage(e.target.files[0]);
+});
+
+// Drag & drop
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('dragover'));
+uploadZone.addEventListener('drop', e => {
+  e.preventDefault();
+  uploadZone.classList.remove('dragover');
+  if (e.dataTransfer.files[0]) loadImage(e.dataTransfer.files[0]);
+});
+
+function loadImage(file) {
+  if (!file.type.startsWith('image/')) return showToast('Please upload an image file!');
+  if (file.size > 10 * 1024 * 1024) return showToast('File too large! Max 10MB.');
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      uploadedImage = img;
+      originalImg.src = ev.target.result;
+      uploadZone.style.display = 'none';
+      previewWrap.classList.add('show');
+      document.getElementById('result-wrap').classList.remove('show');
+      document.getElementById('progress-wrap').classList.remove('show');
+      renderPreview();
+    };
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
+function resetUpload() {
+  uploadedImage = null;
+  uploadZone.style.display = '';
+  previewWrap.classList.remove('show');
+  document.getElementById('result-wrap').classList.remove('show');
+  fileInput.value = '';
+}
+
+// ── STYLE & FORMAT SELECT ─────────────────────────────────────────────────────
+function selectStyle(el, style) {
+  document.querySelectorAll('.style-option').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  currentStyle = style;
+  renderPreview();
+}
+
+function selectFormat(el, fmt) {
+  document.querySelectorAll('.format-card').forEach(o => o.classList.remove('selected'));
+  el.classList.add('selected');
+  currentFormat = fmt;
+}
+
+// ── CANVAS DOODLE EFFECTS ─────────────────────────────────────────────────────
+function applyDoodleEffect(srcCanvas, style) {
+  const dst = document.createElement('canvas');
+  dst.width = srcCanvas.width;
+  dst.height = srcCanvas.height;
+  const ctx = dst.getContext('2d');
+  const srcCtx = srcCanvas.getContext('2d');
+  const data = srcCtx.getImageData(0, 0, srcCanvas.width, srcCanvas.height);
+  const d = data.data;
+  const w = data.width, h = data.height;
+
+  if (style === 'pencil') {
+    // Greyscale + edge detection (Sobel-like) for pencil effect
+    const grey = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) {
+      grey[i] = 0.299 * d[i*4] + 0.587 * d[i*4+1] + 0.114 * d[i*4+2];
+    }
+    const out = ctx.createImageData(w, h);
+    for (let y = 1; y < h-1; y++) {
+      for (let x = 1; x < w-1; x++) {
+        // Sobel
+        const gx = (-grey[(y-1)*w+(x-1)] + grey[(y-1)*w+(x+1)]
+                    -2*grey[y*w+(x-1)] + 2*grey[y*w+(x+1)]
+                    -grey[(y+1)*w+(x-1)] + grey[(y+1)*w+(x+1)]);
+        const gy = (-grey[(y-1)*w+(x-1)] - 2*grey[(y-1)*w+x] - grey[(y-1)*w+(x+1)]
+                    +grey[(y+1)*w+(x-1)] + 2*grey[(y+1)*w+x] + grey[(y+1)*w+(x+1)]);
+        const mag = Math.min(255, Math.sqrt(gx*gx + gy*gy) * 2.5);
+        // Invert: white paper, dark lines
+        const val = Math.max(0, 255 - mag * 1.8);
+        // Add slight texture noise
+        const noise = (Math.random() - 0.5) * 15;
+        const final = Math.min(255, Math.max(0, val + noise));
+        const idx = (y * w + x) * 4;
+        out.data[idx] = out.data[idx+1] = out.data[idx+2] = final;
+        out.data[idx+3] = 255;
+      }
+    }
+    ctx.putImageData(out, 0, 0);
+
+  } else if (style === 'cartoon') {
+    // Posterise + edge highlight
+    const out = ctx.createImageData(w, h);
+    const levels = 5;
+    for (let i = 0; i < w * h; i++) {
+      const ri = i*4, g = ri+1, b = ri+2;
+      out.data[ri]   = Math.round(d[ri] / (255/levels)) * (255/levels);
+      out.data[g]    = Math.round(d[g] / (255/levels)) * (255/levels);
+      out.data[b]    = Math.round(d[b] / (255/levels)) * (255/levels);
+      out.data[ri+3] = 255;
+    }
+    ctx.putImageData(out, 0, 0);
+    // Draw edges on top
+    const grey2 = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) grey2[i] = 0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];
+    const edgeData = ctx.createImageData(w, h);
+    for (let y = 1; y < h-1; y++) {
+      for (let x = 1; x < w-1; x++) {
+        const gx2 = Math.abs(-grey2[(y-1)*w+(x-1)]+grey2[(y-1)*w+(x+1)]-2*grey2[y*w+(x-1)]+2*grey2[y*w+(x+1)]-grey2[(y+1)*w+(x-1)]+grey2[(y+1)*w+(x+1)]);
+        const gy2 = Math.abs(-grey2[(y-1)*w+(x-1)]-2*grey2[(y-1)*w+x]-grey2[(y-1)*w+(x+1)]+grey2[(y+1)*w+(x-1)]+2*grey2[(y+1)*w+x]+grey2[(y+1)*w+(x+1)]);
+        const mag2 = Math.sqrt(gx2*gx2+gy2*gy2);
+        if (mag2 > 30) {
+          const idx2 = (y*w+x)*4;
+          edgeData.data[idx2] = edgeData.data[idx2+1] = edgeData.data[idx2+2] = 0;
+          edgeData.data[idx2+3] = Math.min(255, mag2 * 2);
+        }
+      }
+    }
+    const tmp = document.createElement('canvas');
+    tmp.width = w; tmp.height = h;
+    tmp.getContext('2d').putImageData(edgeData, 0, 0);
+    ctx.drawImage(tmp, 0, 0);
+
+  } else if (style === 'lineart') {
+    // Strong edges, very clean minimal
+    const grey3 = new Float32Array(w * h);
+    for (let i = 0; i < w * h; i++) grey3[i] = 0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];
+    const out3 = ctx.createImageData(w, h);
+    for (let y = 1; y < h-1; y++) {
+      for (let x = 1; x < w-1; x++) {
+        const gx3 = (-grey3[(y-1)*w+(x-1)]+grey3[(y-1)*w+(x+1)]-2*grey3[y*w+(x-1)]+2*grey3[y*w+(x+1)]-grey3[(y+1)*w+(x-1)]+grey3[(y+1)*w+(x+1)]);
+        const gy3 = (-grey3[(y-1)*w+(x-1)]-2*grey3[(y-1)*w+x]-grey3[(y-1)*w+(x+1)]+grey3[(y+1)*w+(x-1)]+2*grey3[(y+1)*w+x]+grey3[(y+1)*w+(x+1)]);
+        const mag3 = Math.sqrt(gx3*gx3+gy3*gy3);
+        const val3 = mag3 > 20 ? 0 : 255;
+        const idx3 = (y*w+x)*4;
+        out3.data[idx3]=out3.data[idx3+1]=out3.data[idx3+2]=val3;
+        out3.data[idx3+3]=255;
+      }
+    }
+    ctx.putImageData(out3, 0, 0);
+
+  } else if (style === 'watercolour') {
+    // Blur + desaturate slightly + watercolour tint
+    ctx.drawImage(srcCanvas, 0, 0);
+    const out4 = ctx.createImageData(w, h);
+    // Simple box blur 3px
+    for (let y = 1; y < h-1; y++) {
+      for (let x = 1; x < w-1; x++) {
+        let r=0,g=0,b=0,count=0;
+        for (let dy=-1;dy<=1;dy++) for (let dx=-1;dx<=1;dx++) {
+          const idx5=((y+dy)*w+(x+dx))*4;
+          r+=d[idx5]; g+=d[idx5+1]; b+=d[idx5+2]; count++;
+        }
+        const idx4=(y*w+x)*4;
+        // Slightly desaturate and add warm tint
+        const avg=(r/count+g/count+b/count)/3;
+        out4.data[idx4]   = Math.min(255,(r/count)*0.75+avg*0.25+10);
+        out4.data[idx4+1] = Math.min(255,(g/count)*0.75+avg*0.25+5);
+        out4.data[idx4+2] = Math.min(255,(b/count)*0.75+avg*0.25+15);
+        out4.data[idx4+3] = 255;
+      }
+    }
+    ctx.putImageData(out4, 0, 0);
+  }
+
+  return dst;
+}
+
+function imageToCanvas(img, maxSize = 400) {
+  const c = document.createElement('canvas');
+  let w = img.naturalWidth, h = img.naturalHeight;
+  if (w > h) { h = Math.round(h * maxSize / w); w = maxSize; }
+  else { w = Math.round(w * maxSize / h); h = maxSize; }
+  c.width = w; c.height = h;
+  c.getContext('2d').drawImage(img, 0, 0, w, h);
+  return c;
+}
+
+function renderPreview() {
+  if (!uploadedImage) return;
+  const src = imageToCanvas(uploadedImage, 300);
+  const result = applyDoodleEffect(src, currentStyle);
+  const pCtx = previewCanvas.getContext('2d');
+  previewCanvas.width = result.width;
+  previewCanvas.height = result.height;
+  pCtx.drawImage(result, 0, 0);
+}
+
+// ── CONVERT ───────────────────────────────────────────────────────────────────
+const msgs = ['Loading your photo... 📷','Analysing shapes... 🔍','Tracing edges... ✏️','Adding sketch texture... 🎨','Almost done... ✦','Your doodle is ready! 🎉'];
+
+function startConvert() {
+  if (!uploadedImage) {
+    showToast('Upload a photo first! 📷');
+    document.getElementById('upload-zone').style.animation = 'none';
+    setTimeout(() => document.getElementById('upload-zone').style.animation = '', 100);
+    return;
+  }
+  const progressWrap = document.getElementById('progress-wrap');
+  const progressFill = document.getElementById('progress-fill');
+  const progressText = document.getElementById('progress-text');
+  const resultWrap = document.getElementById('result-wrap');
+  const convertBtn = document.getElementById('convert-btn');
+  const convertLabel = document.getElementById('convert-label');
+
+  resultWrap.classList.remove('show');
+  progressWrap.classList.add('show');
+  convertBtn.disabled = true;
+  convertLabel.textContent = '⏳ Converting...';
+
+  let pct = 0, msgIdx = 0;
+  const interval = setInterval(() => {
+    pct += Math.random() * 18 + 8;
+    if (pct >= 100) pct = 100;
+    progressFill.style.width = pct + '%';
+    progressText.textContent = msgs[Math.min(msgIdx, msgs.length-1)];
+    msgIdx++;
+    if (pct >= 100) {
+      clearInterval(interval);
+      setTimeout(() => {
+        progressWrap.classList.remove('show');
+        convertBtn.disabled = false;
+        convertLabel.textContent = '✏️ \u00A0 Convert Again';
+        showResult();
+      }, 400);
+    }
+  }, 300);
+}
+
+function showResult() {
+  const resultCanvas = document.getElementById('result-canvas');
+  const src = imageToCanvas(uploadedImage, 400);
+  const result = applyDoodleEffect(src, currentStyle);
+
+  resultCanvas.width = result.width;
+  resultCanvas.height = result.height;
+  const rCtx = resultCanvas.getContext('2d');
+  rCtx.drawImage(result, 0, 0);
+
+  // Watermark
+  rCtx.save();
+  rCtx.globalAlpha = 0.3;
+  rCtx.font = "bold 14px 'Caveat'";
+  rCtx.fillStyle = '#1a1a1a';
+  rCtx.fillText('DoodleMe.in', 8, result.height - 8);
+  rCtx.restore();
+
+  document.getElementById('result-wrap').classList.add('show');
+  document.getElementById('result-wrap').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function downloadResult(format) {
+  const canvas = document.getElementById('result-canvas');
+  const link = document.createElement('a');
+  link.download = `doodleme-${currentStyle}.${format}`;
+  link.href = canvas.toDataURL(format === 'jpg' ? 'image/jpeg' : 'image/png', 0.92);
+  link.click();
+  showToast('Downloaded! ✦');
+}
+
+function copyResult() {
+  const canvas = document.getElementById('result-canvas');
+  canvas.toBlob(blob => {
+    try {
+      navigator.clipboard.write([new ClipboardItem({'image/png': blob})]);
+      showToast('Copied to clipboard! ✦');
+    } catch { showToast('Right-click the image to copy!'); }
+  });
+}
+
+// ── TOAST ─────────────────────────────────────────────────────────────────────
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── HERO CHIP INTERACTION ─────────────────────────────────────────────────────
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', function() {
+    document.querySelectorAll('.chip').forEach(c => c.classList.remove('active','yellow'));
+    this.classList.add('active');
+  });
+});
+
+// ── DRAWSVG KEYFRAME (reuse) ──────────────────────────────────────────────────
+const styleTag = document.createElement('style');
+styleTag.textContent = `
+@keyframes drawSVG { to { stroke-dashoffset: 0; } }
+`;
+document.head.appendChild(styleTag);
+</script>
+</body>
+</html>
